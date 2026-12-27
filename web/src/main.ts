@@ -32,7 +32,7 @@ import { FormsModule } from '@angular/forms';
   <div class="team">@for (b of bdms; track b.code) { <button class="card person" (click)="beat(b.code)"><span class="avatar">{{b.name.charAt(0)}}</span><span><b>{{b.name}}</b><small>{{b.town}}</small></span></button> }</div> }
  @case ('beat') {
   <button class="btn alt back" (click)="view='home'">‹ Back</button><h2>Today’s shops</h2><div class="route">
-  @for (s of list; track s.code) { <div class="stop"><span class="num">{{$index+1}}</span><button class="card" (click)="open(s.code)"><span class="tag" [class]="'tag '+cls(s.tag)">{{s.tag}}</span><b>{{s.name}}</b><br><small>{{s.why}}@if (!s.located) { (location unknown)}</small></button></div> }
+  @for (s of list; track s.code) { <div class="stop"><span class="num">{{$index+1}}</span><button class="card" [disabled]="s.done" [class.completed]="s.done" (click)="open(s.code)"><span class="tag" [class]="'tag '+cls(s.tag)">{{s.tag}}</span><b>{{s.name}}</b><br><small>@if (s.done) {<b>✓ Completed today · {{s.state}}</b><br>}{{s.why}}@if (!s.located) { (location unknown)}</small></button></div> }
   </div>
   <button class="btn" (click)="n=n+1; beat(bdm)">Add one more shop</button> }
  @case ('shop') {
@@ -59,7 +59,8 @@ import { FormsModule } from '@angular/forms';
  @case ('done') {
   <div class="card"><h2>Owner: scan to confirm</h2><img [src]="done.qr" alt="QR code"><p>Start {{done.started}}<br>End {{done.ended}}<br>GPS {{done.gps}}</p><small>Valid for 10 minutes, one use.</small>@if (local) {<br><a [href]="done.url" target="_blank">Open owner page (testing only)</a>}</div>
   <div class="card summary"><h3>Meeting summary</h3>{{done.reason}}</div>
-  <button class="btn" (click)="beat(bdm)">Next shop</button> }
+  @if (reply_ === 'Unconfirmed') {<div class="card ask">⏳ Waiting for the owner to confirm…</div><button class="btn alt" (click)="next()">Owner can’t confirm, continue</button>}
+  @else {<div class="card ack" [class.bad]="reply_==='Disputed'">{{reply_==='Confirmed' ? '✅ Owner confirmed this visit' : '⚠ Owner said this is not correct'}}</div><button class="btn" (click)="next()">Next shop</button>} }
  @case ('owner') {
   @if (own) { <div class="card"><h2>{{own.shop}}</h2>Next order: {{own.order_units}} units<br>We will: {{own.promise}} {{own.promise_by}}<br>Due ₹{{own.due}}<br>Paid ₹{{own.paid}} ({{own.mode}} {{own.ref}})<br><b>Balance ₹{{own.due-own.paid}}</b></div>
   <button class="btn" (click)="reply(true)">Confirm</button><button class="btn alt" (click)="reply(false)">Not correct</button> } }
@@ -90,6 +91,10 @@ class App {
   local = ['localhost', '127.0.0.1'].includes(location.hostname);
   who: any = null;
   tiles(x: any) { return [{ label: 'Visits (all time)', value: x.visits }, { label: 'Owner confirmed', value: x.confirmed }, { label: 'Disputed', value: x.disputed }, { label: 'Far from shop', value: x.far }, { label: 'Promises kept', value: x.kept + ' / ' + (x.kept + x.broken) }, { label: 'Collected', value: '₹' + x.collected.toLocaleString('en-IN') }, { label: 'Units ordered', value: x.units }]; }
+  reply_ = 'Unconfirmed'; poll: any;
+  watch(id: number) { clearInterval(this.poll); this.reply_ = 'Unconfirmed';
+    this.poll = setInterval(async () => { try { const r = await fetch('/api/status/' + id); const s = (await r.json()).status; if (s && s !== 'Unconfirmed') { this.reply_ = s; clearInterval(this.poll); } } catch {} }, 3000); }
+  next() { clearInterval(this.poll); this.beat(this.bdm); scrollTo(0, 0); }
   pdf() { const t = document.title; document.title = `${this.who.name} - visit report ${new Date().toLocaleDateString('en-CA')}`; print(); document.title = t; }
   pick(t: any) { this.who = t; this.map = null; scrollTo(0, 0); }
   show(v: any) { this.map = this.safe.bypassSecurityTrustResourceUrl(`https://www.openstreetmap.org/export/embed.html?bbox=${v.lon - .004},${v.lat - .003},${v.lon + .004},${v.lat + .003}&layer=mapnik&marker=${v.lat},${v.lon}`); scrollTo({ top: 200, behavior: 'smooth' }); }
@@ -123,7 +128,7 @@ class App {
     this.ai = q.ai; this.answers = q.questions.map((x: string) => ({ q: x, a: '' }));
     this.f = { reason: 'No problem', promise: '', promise_by: '', order_units: 0, due: Math.max(0, this.shop.balance), paid: 0, mode: 'None', ref: '', kept: '', far_reason: '', other: '', overall: '' }; this.view = 'visit';
   }
-  async end() { await this.api('/api/visit/' + this.id, { ...this.f, answers: this.answers }); clearInterval(this.timer); this.done = await this.api('/api/done/' + this.id); this.view = 'done'; }
+  async end() { await this.api('/api/visit/' + this.id, { ...this.f, answers: this.answers }); clearInterval(this.timer); this.done = await this.api('/api/done/' + this.id); this.watch(this.id); scrollTo(0, 0); this.view = 'done'; }
   async reply(ok: boolean) { await this.api('/api/owner/' + this.token, { ok }); this.view = 'thanks'; }
   async login() { const d = new FormData(); d.append('password', this.pw); await this.api('/login', d); await this.admin(); }
   async admin() { this.boss = await this.api('/api/boss'); this.who = null; this.map = null; this.view = 'admin'; }

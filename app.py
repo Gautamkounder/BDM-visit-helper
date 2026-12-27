@@ -9,8 +9,11 @@ from admin import router, is_admin
 import ai
 
 app=FastAPI(); app.include_router(router)
-Q={"Gone quiet":["Who do you buy from now?","What would bring your order back?"],"Slipping":["Why were sales lower last month?","Which models are stuck?"],
- "Growing":["Which models are moving fastest?","Can you take a bigger order?"],"Steady":["Anything blocking your next order?"],"Never billed":["Would you buy from us?"]}
+Q={"Gone quiet":["Why did you stop buying from us?","Which company do you buy phones from now?","What can we do to get your order again?"],
+ "Slipping":["Why did you buy fewer phones last month?","Are any phones not selling?","How can we help you sell more?"],
+ "Growing":["Which phones are selling the most?","How many more phones do you need?"],
+ "Steady":["How many phones do you need now?","Is there any problem with our service?"],
+ "Never billed":["Do you sell iPhones now?","What do you need to start buying from us?"]}
 def now(): return datetime.now().isoformat(" ","seconds")
 def card(o): return {"code":o["Outlet Code"],"name":o["Outlet Name"],"tag":signal(o)[0],"why":signal(o)[2],"located":bool(o["lat"])}
 def last(code): return db().execute("SELECT * FROM visit WHERE outlet=? AND ended IS NOT NULL ORDER BY id DESC",(code,)).fetchone()
@@ -18,8 +21,20 @@ def get(i): return dict(db().execute("SELECT * FROM visit WHERE id=?",(i,)).fetc
 
 @app.get("/api/bdms")
 def bdms(): return [{"code":c,"name":b["Name"],"town":b["Territory"]} for c,b in BDMS.items()]
+def visited_today(bdm):
+    return db().execute("SELECT outlet,status FROM visit WHERE bdm=? AND ended IS NOT NULL AND date(started)=date('now','localtime') GROUP BY outlet",(bdm,)).fetchall()
 @app.get("/api/beat/{bdm}")
-def today(bdm:str,n:int=6): return [card(o) for o in beat(bdm,n)]
+def today(bdm:str,n:int=6):
+    done=[card(OUT[v["outlet"]])|{"done":True,"state":v["status"]} for v in visited_today(bdm)]
+    seen={d["code"] for d in done}
+    return done+[card(o) for o in beat(bdm,max(n-len(done),0)) if o["Outlet Code"] not in seen]
+@app.get("/api/status/{i}")
+def status(i:int): return {"status":get(i).get("status","")}
+@app.get("/api/ai-test")
+def ai_test(r:Request):
+    if not is_admin(r): raise HTTPException(401,"Log in as admin first")
+    out=ai.ask('Return the JSON array ["ok"]')
+    return {"working":out is not None,"keyLength":len(ai.KEY),"model":ai.MODEL,"error":ai.LAST_ERROR}
 
 @app.get("/api/shop/{code}")
 def shop(code:str):
@@ -39,11 +54,12 @@ Base each question on one of these facts.
 Return a JSON array of at most 5 questions for the shop owner. Purpose: compare with last month, find what is holding the shop back, agree what help to give, collect dues, get the next order.
 Use very simple everyday English, at most 12 words each, one idea per question, no business jargon. Do not invent facts.""")
     if isinstance(r,list) and r: return {"ai":True,"questions":[str(q) for q in r[:5]]}
-    return {"ai":False,"questions":["How did sales go against last month?"]+Q[signal(o)[0]]}
+    return {"ai":False,"questions":["Did you sell more or fewer phones last month?"]+Q[signal(o)[0]]}
 
 @app.post("/api/start/{bdm}/{code}")
 async def start(bdm:str,code:str,r:Request):
     f=await r.json(); o=OUT[code]; gps="not verified"
+    if code in {v["outlet"] for v in visited_today(bdm)}: raise HTTPException(409,"This shop is already completed today.")
     if f.get("lat") is not None:
         gps="location captured; shop has no coordinates"
         if o["lat"]:
