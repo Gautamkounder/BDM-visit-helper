@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: bdm-visit-helper
+    runtime: docker
+    plan: free
+    envVars:
+      - {key: ADMIN_PASSWORD, sync: false}
+      - {key: GEMINI_API_KEY, sync: false}

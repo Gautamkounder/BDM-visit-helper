@@ -1,0 +1,8 @@
+web/node_modules
+web/dist
+.venv
+.env
+visits.db
+cleaned
+__pycache__
+.angular
