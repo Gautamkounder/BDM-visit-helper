@@ -2,7 +2,7 @@ import os, json, urllib.request
 try:
     from dotenv import load_dotenv; load_dotenv(override=True)
 except ImportError: pass
-KEY=os.getenv("GEMINI_API_KEY","").strip().strip("\"'"); MODEL=os.getenv("GEMINI_MODEL","").strip() or "gemini-3.8-flash"
+KEY=os.getenv("GEMINI_API_KEY","").strip().strip("\"'"); MODEL=os.getenv("GEMINI_MODEL","").strip() or "gemini-3.5-flash-lite"
 LAST_ERROR=""
 def ask(prompt):
     """Returns parsed JSON from Gemini, or None so the caller uses the fixed fallback."""

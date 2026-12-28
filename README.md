@@ -1,7 +1,7 @@
 # BDM Visit Helper
 A field-visit tool for an iPhone distributor's 12 BDMs. It tells a BDM which shop to visit and why, guides the conversation, records what was agreed, and shows the admin what happened.
 
-**Live demo:** ADD-LINK-AFTER-DEPLOY
+**Live demo:** https://bdm-visit-helper.onrender.com
 
 ## Run it
 Docker: `docker compose up --build`, then open http://localhost:8000
