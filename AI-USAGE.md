@@ -11,3 +11,4 @@
 ## Other mistakes
 - A pinned library did not install on my older Python. The install error showed it, and I moved to Python 3.12.
 - The design said unkept promises would raise a shop's priority, but the code never did this. It is listed under limits.
+- The chosen Gemini model timed out on the live site. The /api/ai-test check showed it, and I switched to gemini-3.5-flash-lite.

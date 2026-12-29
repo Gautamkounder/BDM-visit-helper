@@ -1,4 +1,4 @@
-# BDM Visit Helper
+﻿# BDM Visit Helper
 A field-visit tool for an iPhone distributor's 12 BDMs. It tells a BDM which shop to visit and why, guides the conversation, records what was agreed, and shows the admin what happened.
 
 **Live demo:** https://bdm-visit-helper.onrender.com
@@ -63,3 +63,17 @@ Recording conversations (consent and trust), road routing, offline mode, blockin
 
 ## Next
 BDM login, send the owner link to a registered number, check promises against billing, shop upload, Tamil, a hosted database.
+
+## Hosting
+Deployed on Render's free plan. It sleeps when idle, so the first load can take about a minute. Saved visits reset when it sleeps or restarts.
+
+## Planned owner verification (not built yet)
+- A password for each owner to confirm a visit.
+- The confirmation link sent to the owner's registered phone number.
+- A fixed QR sticker at each counter for shops that share a wall.
+
+## Editing
+- No screen to edit or delete tasks. A new upload replaces that BDM's task list.
+- Completed visits are locked.
+- Planned: task editing, and visit corrections with change history.
+
